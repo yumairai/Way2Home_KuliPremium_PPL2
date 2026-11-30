@@ -218,12 +218,42 @@ export default function DefaultNavbar() {
             {/* MOBILE MENU BUTTON */}
             <button
               type="button"
-              aria-label="Buka navigasi"
+              aria-label={isDrawerOpen ? "Tutup navigasi" : "Buka navigasi"}
               aria-expanded={isDrawerOpen}
-              onClick={() => setIsDrawerOpen(true)}
+              aria-controls="mobile-navigation-drawer"
+              onClick={() => setIsDrawerOpen((open) => !open)}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#111e3f] transition hover:bg-[#ede7eb] active:scale-95 md:hidden"
             >
-              <span className="text-2xl leading-none">☰</span>
+              <span className="relative block h-6 w-6" aria-hidden="true">
+                <svg
+                  className={`absolute inset-0 h-6 w-6 transition-all duration-200 ease-out motion-reduce:transition-none ${isDrawerOpen
+                      ? "rotate-90 scale-75 opacity-0"
+                      : "rotate-0 scale-100 opacity-100"
+                    }`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <svg
+                  className={`absolute inset-0 h-6 w-6 transition-all duration-200 ease-out motion-reduce:transition-none ${isDrawerOpen
+                      ? "rotate-0 scale-100 opacity-100"
+                      : "-rotate-90 scale-75 opacity-0"
+                    }`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </span>
             </button>
           </div>
         </div>
@@ -231,49 +261,49 @@ export default function DefaultNavbar() {
 
       {/*MOBILE BACKDROP*/}
       <div
-        className={`fixed inset-0 top-20 z-[55] bg-slate-900/45 backdrop-blur-sm transition-opacity md:hidden ${
-          isDrawerOpen
-            ? "pointer-events-auto opacity-100"
-            : "pointer-events-none opacity-0"
-        }`}
+        className={`fixed inset-0 top-20 z-[55] bg-slate-900/45 backdrop-blur-sm transition-opacity md:hidden ${isDrawerOpen
+          ? "pointer-events-auto opacity-100"
+          : "pointer-events-none opacity-0"
+          }`}
         onClick={() => setIsDrawerOpen(false)}
       />
 
       {/*MOBILE DRAWER*/}
       <aside
-        className={`fixed left-0 top-20 z-[60] flex h-[calc(100vh-5rem)] w-[min(20rem,82vw)] flex-col bg-white p-4 shadow-[24px_0_48px_rgba(14,23,68,0.14)] transition-transform duration-300 md:hidden ${
-          isDrawerOpen ? "translate-x-0" : "-translate-x-[102%]"
-        }`}
+        id="mobile-navigation-drawer"
+        aria-label="Navigasi mobile"
+        className={`fixed left-0 top-20 z-[60] flex h-[calc(100vh-5rem)] w-[min(20rem,82vw)] flex-col bg-white p-4 shadow-[24px_0_48px_rgba(14,23,68,0.14)] transition-transform duration-300 md:hidden ${isDrawerOpen ? "translate-x-0" : "-translate-x-[102%]"
+          }`}
       >
         {/* Drawer Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-[#cac4cf]/65 pb-4">
-          <Link
-            href="/"
-            className="flex items-center gap-1.5"
-            onClick={() => setIsDrawerOpen(false)}
-          >
-            <Image
-              src="/images/aset/logo-w2h.png"
-              alt="Logo Way2Home"
-              width={40}
-              height={40}
-              className="h-8 w-8"
-            />
+        {user && (
+          <div className="border-b border-[#cac4cf]/65 pb-4">
+            <div className="flex w-full items-center gap-3.5 rounded-2xl border border-[#cac4cf]/45 bg-gradient-to-br from-[#004796]/[0.08] to-[#045ec2]/[0.04] px-4 py-3.5">
+              <Image
+                src={user.avatarUrl || "/images/aset/avatar.jpg"}
+                alt={`Foto profil ${displayName}`}
+                width={48}
+                height={48}
+                unoptimized={Boolean(user.avatarUrl)}
+                className="h-12 w-12 shrink-0 rounded-full object-cover shadow-[0_8px_20px_rgba(14,23,68,0.12)]"
+              />
 
-            <span className="text-base font-black text-[#111e3f]">
-              Way2Home
-            </span>
-          </Link>
+              <div className="min-w-0">
+                <p className="text-[0.72rem] font-extrabold uppercase tracking-[0.16em] text-[#64748b]">
+                  Akun Anda
+                </p>
 
-          <button
-            type="button"
-            aria-label="Tutup navigasi"
-            onClick={() => setIsDrawerOpen(false)}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e8e2e7] text-[#111e3f]"
-          >
-            ✕
-          </button>
-        </div>
+                <h3 className="break-words text-base font-extrabold leading-snug text-[#111e3f]">
+                  {displayName}
+                </h3>
+
+                <p className="break-words text-xs text-[#475569]">
+                  Profil {ROLE_LABEL[user.role]}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Drawer Body */}
         <div className="flex flex-col gap-4 overflow-y-auto pt-4">
@@ -334,82 +364,37 @@ export default function DefaultNavbar() {
 
           {/* USER MOBILE */}
           {user && (
-            <>
-              {/* User Card */}
-              <div className="flex items-center gap-3.5 rounded-2xl border border-[#cac4cf]/45 bg-gradient-to-br from-[#004796]/[0.08] to-[#045ec2]/[0.04] px-4 py-3.5">
-                <Image
-                  src={user.avatarUrl || "/images/aset/avatar.jpg"}
-                  alt={`Foto profil ${displayName}`}
-                  width={48}
-                  height={48}
-                  unoptimized={Boolean(user.avatarUrl)}
-                  className="h-12 w-12 rounded-full object-cover shadow-[0_8px_20px_rgba(14,23,68,0.12)]"
-                />
+            <div className="mt-1 flex flex-col gap-3">
+              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#64748b]">
+                Akun
+              </p>
 
-                <div className="min-w-0">
-                  <p className="text-[0.72rem] font-extrabold uppercase tracking-[0.16em] text-[#64748b]">
-                    Akun Anda
-                  </p>
-
-                  <h3 className="truncate text-base font-extrabold text-[#111e3f]">
-                    {displayName}
-                  </h3>
-
-                  <p className="text-xs text-[#475569]">
-                    Profil {ROLE_LABEL[user.role]}
-                  </p>
-                </div>
-              </div>
-
-              {/* User Actions */}
-              <div className="mt-1 flex flex-col gap-3">
-                <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#64748b]">
-                  Akun
-                </p>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Link
-                    href="/material/cart"
-                    onClick={() => setIsDrawerOpen(false)}
-                    className="flex min-h-12 items-center justify-center rounded-xl border border-[#cac4cf]/50 bg-[#f7f2f6] px-3 text-sm font-semibold text-[#111e3f]"
-                  >
-                    🛍️ Keranjang
-                  </Link>
-
-                  <Link
-                    href="/customer/order"
-                    onClick={() => setIsDrawerOpen(false)}
-                    className="flex min-h-12 items-center justify-center rounded-xl border border-[#cac4cf]/50 bg-[#f7f2f6] px-3 text-sm font-semibold text-[#111e3f]"
-                  >
-                    🛒 Pesanan
-                  </Link>
-
-                  <Link
-                    href="/proyek"
-                    onClick={() => setIsDrawerOpen(false)}
-                    className="flex min-h-12 items-center justify-center rounded-xl border border-[#cac4cf]/50 bg-[#f7f2f6] px-3 text-sm font-semibold text-[#111e3f]"
-                  >
-                    🏠 Proyek
-                  </Link>
-
-                  <Link
-                    href="/profile"
-                    onClick={() => setIsDrawerOpen(false)}
-                    className="flex min-h-12 items-center justify-center rounded-xl border border-[#cac4cf]/50 bg-[#f7f2f6] px-3 text-sm font-semibold text-[#111e3f]"
-                  >
-                    👤 Profil
-                  </Link>
-                </div>
-
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-br from-[#004796] to-[#045ec2] px-4 py-3.5 font-semibold text-white"
-                  onClick={handleLogout}
+              <div className="grid grid-cols-2 gap-2.5">
+                <Link
+                  href="/proyek"
+                  onClick={() => setIsDrawerOpen(false)}
+                  className="flex min-h-12 items-center justify-center rounded-xl border border-[#cac4cf]/50 bg-[#f7f2f6] px-3 text-sm font-semibold text-[#111e3f]"
                 >
-                  ↪ Logout
-                </button>
+                  Proyek Rumah Saya
+                </Link>
+
+                <Link
+                  href="/profile"
+                  onClick={() => setIsDrawerOpen(false)}
+                  className="flex min-h-12 items-center justify-center rounded-xl border border-[#cac4cf]/50 bg-[#f7f2f6] px-3 text-sm font-semibold text-[#111e3f]"
+                >
+                  Edit Profil
+                </Link>
               </div>
-            </>
+
+              <button
+                type="button"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-br from-[#004796] to-[#045ec2] px-4 py-3.5 font-semibold text-white"
+                onClick={handleLogout}
+              >
+                ↪ Logout
+              </button>
+            </div>
           )}
         </div>
       </aside>
