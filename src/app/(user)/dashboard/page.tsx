@@ -87,7 +87,7 @@ export default function DashboardPage() {
 
             {/* Rekomendasi Desain */}
             <Link
-              href="/design"
+              href="/katalog"
               className="flex items-center gap-3 rounded-full bg-[#e8e2e7] px-8 py-4 text-lg font-semibold text-[#004796] transition duration-300 hover:bg-[#ede7eb] active:scale-95"
             >
               <span>Desain Rumah</span>
