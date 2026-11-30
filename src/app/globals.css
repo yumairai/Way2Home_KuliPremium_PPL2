@@ -1,5 +1,47 @@
 @import "tailwindcss";
 
+.range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    #004796 0%,
+    #045ec2 var(--range-progress, 0%),
+    #dbe4f2 var(--range-progress, 0%),
+    #dbe4f2 100%
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+.range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #004796;
+  box-shadow: 0 2px 8px rgba(17, 30, 63, 0.2);
+  transition: transform 0.15s ease;
+}
+
+.range-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.range-slider::-moz-range-thumb {
+  height: 20px;
+  width: 20px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #004796;
+  box-shadow: 0 2px 8px rgba(17, 30, 63, 0.2);
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -22,4 +64,203 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Pengawas control feedback: keep motion subtle and honor system preferences. */
+.pengawas-interactions button:not(:disabled),
+.pengawas-interactions a[href] {
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.pengawas-interactions button:not(:disabled):hover,
+.pengawas-interactions a[href]:hover {
+  transform: translateY(-1px);
+}
+
+.pengawas-interactions button:not(:disabled):active,
+.pengawas-interactions a[href]:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.pengawas-interactions button:disabled {
+  cursor: not-allowed;
+}
+
+.pengawas-interactions button:focus-visible,
+.pengawas-interactions a[href]:focus-visible {
+  outline: 2px solid #7399b5;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pengawas-interactions button,
+  .pengawas-interactions a[href] {
+    transition: none;
+  }
+
+  .pengawas-interactions button:hover,
+  .pengawas-interactions button:active,
+  .pengawas-interactions a[href]:hover,
+  .pengawas-interactions a[href]:active {
+    transform: none;
+  }
+}
+
+.mandor-interactions button:not(:disabled),
+.mandor-interactions a[href] {
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.mandor-interactions button:not(:disabled):hover,
+.mandor-interactions a[href]:hover {
+  transform: translateY(-1px);
+}
+
+.mandor-interactions button:not(:disabled):active,
+.mandor-interactions a[href]:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.mandor-interactions button:disabled {
+  cursor: not-allowed;
+}
+
+.mandor-interactions button:focus-visible,
+.mandor-interactions a[href]:focus-visible {
+  outline: 2px solid #7399b5;
+  outline-offset: 3px;
+}
+
+.mandor-interactions .mandor-test-mode-button:not(:disabled) {
+  transform: scale(1);
+  transition:
+    transform 300ms ease-out,
+    box-shadow 300ms ease-out;
+  will-change: transform;
+}
+
+.mandor-interactions .mandor-test-mode-button:not(:disabled):hover {
+  transform: scale(1.05);
+}
+
+.mandor-interactions .mandor-test-mode-button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mandor-interactions button,
+  .mandor-interactions a[href] {
+    transition: none;
+  }
+
+  .mandor-interactions button:hover,
+  .mandor-interactions button:active,
+  .mandor-interactions a[href]:hover,
+  .mandor-interactions a[href]:active {
+    transform: none;
+  }
+
+  .mandor-interactions .mandor-test-mode-button:not(:disabled),
+  .mandor-interactions .mandor-test-mode-button:not(:disabled):hover,
+  .mandor-interactions .mandor-test-mode-button:not(:disabled):active {
+    transform: none;
+  }
+}
+
+.admin-interactions button:not(:disabled),
+.admin-interactions a[href] {
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.admin-interactions button:not(:disabled):hover,
+.admin-interactions a[href]:hover {
+  transform: translateY(-1px);
+}
+
+.admin-interactions button:not(:disabled):active,
+.admin-interactions a[href]:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.admin-interactions button:disabled {
+  cursor: not-allowed;
+}
+
+.admin-interactions button:focus-visible,
+.admin-interactions a[href]:focus-visible {
+  outline: 2px solid #b6dc67;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-interactions button,
+  .admin-interactions a[href] {
+    transition: none;
+  }
+
+  .admin-interactions button:hover,
+  .admin-interactions button:active,
+  .admin-interactions a[href]:hover,
+  .admin-interactions a[href]:active {
+    transform: none;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .contract-modal,
+  .contract-modal * {
+    visibility: visible !important;
+  }
+  .contract-modal {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .contract-modal > :not(.contract-print-area) {
+    display: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .contract-print-area {
+    overflow: visible !important;
+    max-height: none !important;
+    padding: 0 !important;
+  }
+  .contract-print-area section {
+    break-inside: avoid;
+  }
+  @page {
+    size: A4;
+    margin: 18mm;
+  }
 }

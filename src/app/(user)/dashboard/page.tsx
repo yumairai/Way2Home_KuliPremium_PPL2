@@ -2,12 +2,37 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useAuthUser } from "@/hooks/useAuthUser";
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const { user, loading } = useAuthUser();
+
+  useEffect(() => {
+    if (!user || user.role === "customer") return;
+    router.replace(
+      user.role === "admin"
+        ? "/admin"
+        : user.role === "pengawas"
+          ? "/pengawas"
+          : "/mandor",
+    );
+  }, [router, user]);
+
+  if (loading || (user && user.role !== "customer")) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#f7f9fc] text-[#475569]">
+        Memuat halaman...
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-[#fffbfe] pb-20 pt-32 text-[#1c1b1f]">
       {/*HERO SECTION*/}
-      <section className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-16 px-8 lg:grid-cols-12">
+      <section className="mx-auto grid max-w-screen-2xl grid-cols-1 items-center gap-16 px-8 lg:grid-cols-12">
         {/*
             HERO CONTENT
      */}
@@ -62,7 +87,7 @@ export default function DashboardPage() {
 
             {/* Rekomendasi Desain */}
             <Link
-              href="/design"
+              href="/katalog"
               className="flex items-center gap-3 rounded-full bg-[#e8e2e7] px-8 py-4 text-lg font-semibold text-[#004796] transition duration-300 hover:bg-[#ede7eb] active:scale-95"
             >
               <span>Desain Rumah</span>
@@ -139,7 +164,7 @@ export default function DashboardPage() {
       {/*
           FEATURES SECTION
      */}
-      <section className="mx-auto mt-40 max-w-7xl px-8">
+      <section className="mx-auto mt-40 max-w-screen-2xl px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
           {/*
               FEATURE 1
