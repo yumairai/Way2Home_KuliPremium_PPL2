@@ -1,35 +1,97 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
+import { login, type AuthRole } from "@/services/auth.service";
+import {
+  authenticateDemoAccount,
+  clearDemoRole,
+  setDemoRole,
+  type DemoRole,
+} from "@/utils/demo-auth";
 
-export default function LoginPage() {
+const DEMO_HOME: Record<DemoRole, string> = {
+  admin: "/admin",
+  mandor: "/mandor",
+  pengawas: "/pengawas",
+};
+
+const ROLE_HOME: Record<AuthRole, string> = {
+  customer: "/dashboard",
+  admin: "/admin",
+  mandor: "/mandor",
+  pengawas: "/pengawas",
+};
+
+function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const registered = searchParams.get("registered") === "1";
+
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [mandorPending, setMandorPending] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState({ email: "", password: "" });
+
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const validateForm = () => {
+    const nextErrors = { email: "", password: "" };
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!email.trim()) {
+      nextErrors.email = "Email wajib diisi.";
+    } else if (!emailRegex.test(email.trim())) {
+      nextErrors.email = "Format email tidak valid.";
+    }
+
+    if (!password.trim()) {
+      nextErrors.password = "Password wajib diisi.";
+    }
+
+    setErrors(nextErrors);
+    return !nextErrors.email && !nextErrors.password;
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    setErrorMessage("");
+
+    if (!validateForm()) return;
+
     setIsLoading(true);
+    const normalizedEmail = email.trim().toLowerCase();
+    const demoRole = authenticateDemoAccount(normalizedEmail, password);
 
-    // TODO:
-    // Nanti login API Way2Home dipanggil di sini.
+    if (demoRole) {
+      setDemoRole(demoRole);
+      router.replace(DEMO_HOME[demoRole]);
+      return;
+    }
 
-    console.log({
-      email,
-      password,
-      rememberMe,
-    });
+    const result = await login(normalizedEmail, password);
 
-    // Temporary loading simulation
-    setTimeout(() => {
+    if (!result.ok) {
+      if (result.message === "MANDOR_PENDING") {
+        setMandorPending(true);
+        setIsLoading(false);
+        return;
+      }
+      setErrorMessage(result.message);
       setIsLoading(false);
-    }, 1000);
+      return;
+    }
+
+    clearDemoRole();
+    router.replace(ROLE_HOME[result.role]);
+    router.refresh();
   };
 
   return (
@@ -70,6 +132,52 @@ export default function LoginPage() {
             sm:px-10
           "
         >
+          {mandorPending ? (
+            <div
+              role="status"
+              className="rounded-2xl border border-orange-500 bg-orange-50/70 p-6 text-center"
+            >
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 text-orange-500">
+                <svg
+                  className="h-6 w-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 6v6l4 2"
+                  />
+                </svg>
+              </div>
+              <h2 className="text-lg font-bold text-orange-950">
+                Akun Anda Sedang Ditinjau
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-orange-900">
+                Pendaftaran mitra mandor Anda masih dalam proses review oleh tim
+                admin Way2Home. Saat ini Anda belum dapat mengakses dashboard.
+              </p>
+              <p className="mt-2 text-xs text-orange-800">
+                Kami akan mengirimkan notifikasi melalui email setelah akun Anda
+                berhasil diverifikasi. Terima kasih atas kesabaran Anda!
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setMandorPending(false);
+                  setIsLoading(false);
+                  setErrorMessage("");
+                }}
+                className="mt-5 inline-block rounded-xl bg-[#2B3361] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#21274b]"
+              >
+                Kembali ke Halaman Login
+              </button>
+            </div>
+          ) : (
+          <>
           {/* Heading */}
           <div className="mb-5">
             <h1 className="text-2xl font-bold text-[#2B3361]">
@@ -82,17 +190,21 @@ export default function LoginPage() {
           </div>
 
           {/* Success Message */}
-          <div className="mb-4 hidden rounded-md border border-green-200 bg-green-100 px-3 py-2 text-center text-sm text-green-800">
-            Registrasi berhasil! Silakan masuk dengan akun kamu.
-          </div>
+          {registered && (
+            <div className="mb-4 rounded-md border border-green-200 bg-green-100 px-3 py-2 text-center text-sm text-green-800">
+              Registrasi berhasil! Cek email kamu dan klik tautan verifikasi
+              sebelum masuk. Jika belum terlihat, periksa folder spam.
+            </div>
+          )}
 
           {/* Error Message */}
-          {/* Nanti bisa dibuat conditional berdasarkan response API */}
-          <div className="mb-4 text-center text-sm text-red-500">
-            {/* Error message */}
-          </div>
+          {errorMessage && (
+            <div className="mb-4 text-center text-sm text-red-500">
+              {errorMessage}
+            </div>
+          )}
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
             {/* =========================
                 EMAIL
                 ========================= */}
@@ -106,21 +218,29 @@ export default function LoginPage() {
 
               <input
                 id="email"
-                type="email"
+                type="text"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errors.email) {
+                    setErrors((prev) => ({ ...prev, email: "" }));
+                  }
+                }}
                 placeholder="Masukkan email"
-                required
-                className="
-                  w-full rounded-lg border border-gray-200
-                  bg-white px-3 py-2.5
-                  text-sm text-gray-800
-                  outline-none
-                  transition
-                  placeholder:text-gray-400
-                  focus:border-[#045ec2]
-                "
+                aria-invalid={!!errors.email}
+                className={
+                  "w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 " +
+                  (errors.email
+                    ? "border-red-300 bg-red-50 focus:border-red-500"
+                    : "border-gray-200 focus:border-[#045ec2]")
+                }
               />
+
+              {errors.email && (
+                <p className="mt-1 text-xs font-medium text-red-500">
+                  {errors.email}
+                </p>
+              )}
             </div>
 
             {/* =========================
@@ -139,18 +259,20 @@ export default function LoginPage() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errors.password) {
+                      setErrors((prev) => ({ ...prev, password: "" }));
+                    }
+                  }}
                   placeholder="Masukkan password"
-                  required
-                  className="
-                    w-full rounded-lg border border-gray-200
-                    bg-white px-3 py-2.5 pr-11
-                    text-sm text-gray-800
-                    outline-none
-                    transition
-                    placeholder:text-gray-400
-                    focus:border-[#045ec2]
-                  "
+                  aria-invalid={!!errors.password}
+                  className={
+                    "w-full rounded-lg border bg-white px-3 py-2.5 pr-11 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 " +
+                    (errors.password
+                      ? "border-red-300 bg-red-50 focus:border-red-500"
+                      : "border-gray-200 focus:border-[#045ec2]")
+                  }
                 />
 
                 <button
@@ -178,6 +300,12 @@ export default function LoginPage() {
                   />
                 </button>
               </div>
+
+              {errors.password && (
+                <p className="mt-1 text-xs font-medium text-red-500">
+                  {errors.password}
+                </p>
+              )}
             </div>
 
             {/* =========================
@@ -241,6 +369,8 @@ export default function LoginPage() {
               </Link>
             </p>
           </form>
+          </>
+          )}
         </div>
       </section>
 
@@ -258,7 +388,7 @@ export default function LoginPage() {
       >
         <div>
           <Image
-            src="/images/logo-w2h.png"
+            src="/images/aset/logo-w2h.png"
             alt="Logo Way2Home"
             width={120}
             height={120}
@@ -273,5 +403,13 @@ export default function LoginPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }
