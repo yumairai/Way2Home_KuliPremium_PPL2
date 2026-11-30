@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from w2h_ml import Way2HomeKendalaPredictor, way2home_input_to_features
 
 # Tentukan lokasi folder models
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+ROOT_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = Path(os.environ.get("MODELS_DIR", ROOT_DIR / "models"))
 
 app = FastAPI(
