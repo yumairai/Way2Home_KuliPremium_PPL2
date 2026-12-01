@@ -596,7 +596,7 @@ export default function AdminVerification() {
                         </button>
                       ) : (
                         <button
-                          onClick={() => setSelectedRequest({ ...request, documents: request.documents.map((document) => ({ ...document, dataUrl: `/test-assets/documents/${document.fileName}` })) })}
+                          onClick={() => setSelectedRequest(request)}
                           className="rounded-lg bg-[#183b57] px-4 py-2 text-[10px] font-semibold text-white hover:bg-[#234f70] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#477ba6]"
                         >
                           Review
