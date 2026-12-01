@@ -13,6 +13,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   canAllocateStaff,
+  assignPengawasToProject,
   finalizeProjectStaffing,
   assignMandorsToProject,
   removeMandorFromProject,
@@ -26,6 +27,75 @@ describe("canAllocateStaff — Cek status proyek untuk alokasi", () => {
     expect(canAllocateStaff("verifikasi_dokumen")).toBe(false);
     expect(canAllocateStaff("berjalan")).toBe(false);
     expect(canAllocateStaff("")).toBe(false);
+  });
+});
+
+describe("assignPengawasToProject — Alokasi pengawas ke proyek", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("reports when RLS filters out the supervisor assignment update", async () => {
+    vi.spyOn(accessModule, "requireRole").mockResolvedValue({
+      user: { id: "admin-1" } as any,
+      role: "admin",
+    });
+
+    const projectLookup = {
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({
+            data: {
+              pengawas_id: null,
+              status: "alokasi_mandor_pengawas",
+            },
+            error: null,
+          }),
+        }),
+      }),
+    };
+    const busyProjectLookup = {
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          not: vi.fn().mockReturnValue({
+            limit: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: null,
+                error: null,
+              }),
+            }),
+          }),
+        }),
+      }),
+    };
+    const updateSpy = vi.fn().mockReturnValue({
+      eq: vi.fn().mockReturnValue({
+        is: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: null,
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    });
+    const mockSupabase = {
+      from: vi
+        .fn()
+        .mockReturnValueOnce(projectLookup)
+        .mockReturnValueOnce(busyProjectLookup)
+        .mockReturnValueOnce({ update: updateSpy }),
+    } as any;
+
+    await expect(
+      assignPengawasToProject(mockSupabase, "project-1", "supervisor-1"),
+    ).rejects.toMatchObject({
+      status: 409,
+      message:
+        "Alokasi pengawas tidak tersimpan. Muat ulang halaman lalu coba lagi.",
+    });
+    expect(updateSpy).toHaveBeenCalledWith({ pengawas_id: "supervisor-1" });
   });
 });
 

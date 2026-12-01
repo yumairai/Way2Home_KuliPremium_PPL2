@@ -344,11 +344,13 @@ export async function assignPengawasToProject(
 
   // Cast needed: SupabaseClient<Database> Update type resolves to never when relationships are incomplete
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any)
+  const { data, error } = await (supabase as any)
     .from("projects")
     .update({ pengawas_id: pengawasId })
     .eq("id", projectId)
-    .is("pengawas_id", null);
+    .is("pengawas_id", null)
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     console.error("[assignPengawasToProject] error:", error);
@@ -359,7 +361,12 @@ export async function assignPengawasToProject(
       error.code === "23514" || error.code === "23505" ? 409 : 500,
     );
   }
-
+  if (!data) {
+    throw new ServiceError(
+      "Alokasi pengawas tidak tersimpan. Muat ulang halaman lalu coba lagi.",
+      409,
+    );
+  }
 }
 
 // ============================================================
