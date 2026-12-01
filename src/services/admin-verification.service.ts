@@ -261,7 +261,7 @@ export async function saveDocumentVerification(
 
   const trimmedNote = adminNote.trim();
   for (const decision of decisions) {
-    const { error } = await supabase
+    const { data: updatedDocuments, error } = await supabase
       .from("project_documents")
       .update({
         review_status: UI_STATUS_TO_REVIEW[decision.status],
@@ -271,9 +271,13 @@ export async function saveDocumentVerification(
             : null,
       })
       .eq("project_id", projectId)
-      .eq("id", decision.id);
-    if (error) {
-      console.error("[saveDocumentVerification] document:", error.message);
+      .eq("id", decision.id)
+      .select("id");
+    if (error || updatedDocuments?.length !== 1) {
+      console.error(
+        "[saveDocumentVerification] document:",
+        error?.message || "Update tidak mengubah tepat satu baris.",
+      );
       throw new ServiceError("Gagal menyimpan status dokumen.", 500);
     }
   }
@@ -301,15 +305,16 @@ export async function saveDocumentVerification(
     : allRequiredApproved
       ? "alokasi_mandor_pengawas"
       : project.status;
-  const { error: projectUpdateError } = await supabase
+  const { data: updatedProjects, error: projectUpdateError } = await supabase
     .from("projects")
     .update({ status: nextStatus })
-    .eq("id", projectId);
+    .eq("id", projectId)
+    .select("id");
 
-  if (projectUpdateError) {
+  if (projectUpdateError || updatedProjects?.length !== 1) {
     console.error(
       "[saveDocumentVerification] project:",
-      projectUpdateError.message,
+      projectUpdateError?.message || "Update tidak mengubah tepat satu baris.",
     );
     throw new ServiceError("Status proyek gagal diperbarui.", 500);
   }

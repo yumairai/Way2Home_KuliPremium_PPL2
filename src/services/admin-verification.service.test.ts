@@ -133,12 +133,22 @@ describe("saveDocumentVerification — Verifikasi Dokumen Proyek oleh Admin", ()
 
     const updateDocSpy = vi.fn().mockReturnValue({
       eq: vi.fn().mockReturnValue({
-        eq: vi.fn().mockResolvedValue({ error: null }),
+        eq: vi.fn().mockReturnValue({
+          select: vi.fn().mockResolvedValue({
+            data: [{ id: "doc-1" }],
+            error: null,
+          }),
+        }),
       }),
     });
 
     const updateProjectSpy = vi.fn().mockReturnValue({
-      eq: vi.fn().mockResolvedValue({ error: null }),
+      eq: vi.fn().mockReturnValue({
+        select: vi.fn().mockResolvedValue({
+          data: [{ id: "p-1" }],
+          error: null,
+        }),
+      }),
     });
 
     const mockSupabase = {
@@ -186,6 +196,62 @@ describe("saveDocumentVerification — Verifikasi Dokumen Proyek oleh Admin", ()
     expect(updateProjectSpy).toHaveBeenCalledWith({ status: "revisi_dokumen" });
   });
 
+  it("harus melaporkan gagal jika RLS membuat update dokumen tidak mengubah baris", async () => {
+    vi.spyOn(accessModule, "requireRole").mockResolvedValue({
+      user: { id: "admin-1" } as any,
+      role: "admin",
+    });
+
+    const updateDocSpy = vi.fn().mockReturnValue({
+      eq: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          select: vi.fn().mockResolvedValue({ data: [], error: null }),
+        }),
+      }),
+    });
+    const updateProjectSpy = vi.fn();
+
+    const mockSupabase = {
+      from: vi.fn().mockImplementation((table: string) => {
+        if (table === "projects") {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: { id: "p-1", status: "verifikasi_dokumen" },
+                  error: null,
+                }),
+              }),
+            }),
+            update: updateProjectSpy,
+          };
+        }
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockResolvedValue({
+              data: [{ id: "doc-1", jenis_dokumen: "sertifikat_tanah" }],
+              error: null,
+            }),
+          }),
+          update: updateDocSpy,
+        };
+      }),
+    } as any;
+
+    await expect(
+      saveDocumentVerification(
+        mockSupabase,
+        "p-1",
+        [{ id: "doc-1", status: "Disetujui" }],
+        "",
+      ),
+    ).rejects.toMatchObject({
+      status: 500,
+      message: "Gagal menyimpan status dokumen.",
+    });
+    expect(updateProjectSpy).not.toHaveBeenCalled();
+  });
+
   it("harus mengubah status proyek ke 'alokasi_mandor_pengawas' jika seluruh dokumen wajib disetujui", async () => {
     vi.spyOn(accessModule, "requireRole").mockResolvedValue({
       user: { id: "admin-1" } as any,
@@ -194,12 +260,22 @@ describe("saveDocumentVerification — Verifikasi Dokumen Proyek oleh Admin", ()
 
     const updateDocSpy = vi.fn().mockReturnValue({
       eq: vi.fn().mockReturnValue({
-        eq: vi.fn().mockResolvedValue({ error: null }),
+        eq: vi.fn().mockReturnValue({
+          select: vi.fn().mockResolvedValue({
+            data: [{ id: "doc-1" }],
+            error: null,
+          }),
+        }),
       }),
     });
 
     const updateProjectSpy = vi.fn().mockReturnValue({
-      eq: vi.fn().mockResolvedValue({ error: null }),
+      eq: vi.fn().mockReturnValue({
+        select: vi.fn().mockResolvedValue({
+          data: [{ id: "p-1" }],
+          error: null,
+        }),
+      }),
     });
 
     const mockSupabase = {
