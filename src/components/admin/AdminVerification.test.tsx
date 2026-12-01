@@ -104,6 +104,43 @@ describe("AdminVerification document previews", () => {
     );
   });
 
+  it("sends review decisions to the API for a non-testing admin", async () => {
+    const request = {
+      ...realRequest,
+      documents: [realRequest.documents[0]],
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ requests: [request] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(<AdminVerification />);
+    await user.click((await screen.findAllByRole("button", { name: "Review" }))[0]);
+    await user.click(screen.getByRole("button", { name: "Setujui berkas ini" }));
+    await user.click(screen.getByRole("button", { name: "Simpan hasil review" }));
+
+    expect(await screen.findByRole("button", { name: "Tersimpan" })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/admin/document-verification/project-1",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          decisions: [{ id: "doc-image", status: "Disetujui" }],
+          adminNote: "",
+        }),
+      }),
+    );
+  });
+
   it("keeps dummy asset URLs for the admin testing account", async () => {
     const testState = createAdminTestState();
     useAdminTestModeMock.mockReturnValue({
