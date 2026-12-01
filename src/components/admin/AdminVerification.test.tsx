@@ -91,7 +91,7 @@ describe("AdminVerification document previews", () => {
     const user = userEvent.setup();
 
     render(<AdminVerification />);
-    await user.click(await screen.findByRole("button", { name: "Review" }));
+    await user.click((await screen.findAllByRole("button", { name: "Review" }))[0]);
 
     expect(
       screen.getByRole("img", { name: "Pratinjau: KTP Pemilik" }),

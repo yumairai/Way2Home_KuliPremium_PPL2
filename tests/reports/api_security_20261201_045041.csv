@@ -1,0 +1,6 @@
+﻿test_id,endpoint,method,http_status,result,detail,response_time_ms
+API-SEC-00,https://way2home-kulipremium.vercel.app,-,-,PASS,Menggunakan HTTPS,0
+API-SEC-01,/api/admin/dashboard,GET,401,PASS,Akses tanpa autentikasi berhasil ditolak,1851.86
+API-SEC-02,/api/admin/document-verification,GET,401,PASS,Akses tanpa autentikasi berhasil ditolak,292.62
+API-SEC-03,/api/mandor/projects,GET,401,PASS,Akses tanpa autentikasi berhasil ditolak,344.98
+API-SEC-04,/api/pengawas/mandors,GET,401,PASS,Akses tanpa autentikasi berhasil ditolak,291.16
