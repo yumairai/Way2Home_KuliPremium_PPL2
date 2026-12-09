@@ -426,7 +426,7 @@ describe("assignMandorsToProject — Alokasi mandor ke proyek", () => {
           return {
             select: vi.fn().mockReturnValue({
               in: vi.fn().mockResolvedValue({
-                data: [{ id: "m-1", keahlian: [] }],
+                data: [{ id: "m-1", keahlian: [], status: "approved" }],
                 error: null,
               }),
             }),
@@ -477,8 +477,16 @@ describe("assignMandorsToProject — Alokasi mandor ke proyek", () => {
             select: vi.fn().mockReturnValue({
               in: vi.fn().mockResolvedValue({
                 data: [
-                  { id: "m-existing-1", keahlian: ["struktur"] },
-                  { id: "m-new-2", keahlian: ["struktur", "finishing"] }, // Konflik 'struktur'
+                  {
+                    id: "m-existing-1",
+                    keahlian: ["struktur"],
+                    status: "approved",
+                  },
+                  {
+                    id: "m-new-2",
+                    keahlian: ["struktur", "finishing"],
+                    status: "approved",
+                  }, // Konflik 'struktur'
                 ],
                 error: null,
               }),
@@ -529,7 +537,9 @@ describe("assignMandorsToProject — Alokasi mandor ke proyek", () => {
           return {
             select: vi.fn().mockReturnValue({
               in: vi.fn().mockResolvedValue({
-                data: [{ id: "m-1", keahlian: ["finishing"] }],
+                data: [
+                  { id: "m-1", keahlian: ["finishing"], status: "approved" },
+                ],
                 error: null,
               }),
             }),

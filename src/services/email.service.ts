@@ -49,6 +49,16 @@ const DEFAULT_SENDER_EMAIL = "notifications@way2home.id";
 export async function sendEmailViaBrevo(
   params: SendEmailParams,
 ): Promise<SendEmailResult> {
+  if (params.to.email.trim().toLowerCase().endsWith("@way2home.test")) {
+    console.warn(
+      "[email.service] Email to the reserved integration-test domain was suppressed.",
+    );
+    return {
+      success: false,
+      error: "Emails to @way2home.test are suppressed.",
+    };
+  }
+
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL || DEFAULT_SENDER_EMAIL;
   const senderName = process.env.BREVO_SENDER_NAME || DEFAULT_SENDER_NAME;

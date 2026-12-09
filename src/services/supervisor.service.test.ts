@@ -109,15 +109,13 @@ describe("verifyProgressReport — Verifikasi laporan progress oleh pengawas", (
       role: "pengawas",
     });
 
-    const updateReportSpy = vi.fn().mockReturnValue({
-      eq: vi.fn().mockResolvedValue({ error: null }),
-    });
-
     const updateSubtaskSpy = vi.fn().mockReturnValue({
       eq: vi.fn().mockResolvedValue({ error: null }),
     });
+    const rpcSpy = vi.fn().mockResolvedValue({ error: null });
 
     const mockSupabase = {
+      rpc: rpcSpy,
       from: vi.fn().mockImplementation((table: string) => {
         if (table === "progress_reports") {
           return {
@@ -129,12 +127,12 @@ describe("verifyProgressReport — Verifikasi laporan progress oleh pengawas", (
                     project_stage_id: "stage-1",
                     project_subtask_id: "sub-1",
                     keputusan: "menunggu",
+                    status: "pending",
                   },
                   error: null,
                 }),
               }),
             }),
-            update: updateReportSpy,
           };
         }
         if (table === "project_subtasks") {
@@ -150,13 +148,10 @@ describe("verifyProgressReport — Verifikasi laporan progress oleh pengawas", (
       verifyProgressReport(mockSupabase, "rep-1", "Disetujui", "Pekerjaan rapi sesuai standar"),
     ).resolves.toBeUndefined();
 
-    expect(updateReportSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        keputusan: "disetujui",
-        status: "verified",
-        verified_by: "p-1",
-      }),
-    );
+    expect(rpcSpy).toHaveBeenCalledWith("approve_progress_report", {
+      report_id: "rep-1",
+      review_note: "Pekerjaan rapi sesuai standar",
+    });
     expect(updateSubtaskSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         selesai: true,
@@ -171,15 +166,13 @@ describe("verifyProgressReport — Verifikasi laporan progress oleh pengawas", (
       role: "pengawas",
     });
 
-    const updateReportSpy = vi.fn().mockReturnValue({
-      eq: vi.fn().mockResolvedValue({ error: null }),
-    });
-
     const updateSubtaskSpy = vi.fn().mockReturnValue({
       eq: vi.fn().mockResolvedValue({ error: null }),
     });
+    const rpcSpy = vi.fn().mockResolvedValue({ error: null });
 
     const mockSupabase = {
+      rpc: rpcSpy,
       from: vi.fn().mockImplementation((table: string) => {
         if (table === "progress_reports") {
           return {
@@ -191,12 +184,12 @@ describe("verifyProgressReport — Verifikasi laporan progress oleh pengawas", (
                     project_stage_id: "stage-1",
                     project_subtask_id: "sub-2",
                     keputusan: "menunggu",
+                    status: "pending",
                   },
                   error: null,
                 }),
               }),
             }),
-            update: updateReportSpy,
           };
         }
         if (table === "project_subtasks") {
@@ -212,13 +205,10 @@ describe("verifyProgressReport — Verifikasi laporan progress oleh pengawas", (
       verifyProgressReport(mockSupabase, "rep-2", "Perlu revisi", "Bongkar bagian plesteran yang retak"),
     ).resolves.toBeUndefined();
 
-    expect(updateReportSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        keputusan: "perlu_revisi",
-        status: "pending",
-        feedback: "Bongkar bagian plesteran yang retak",
-      }),
-    );
+    expect(rpcSpy).toHaveBeenCalledWith("reject_progress_report", {
+      report_id: "rep-2",
+      review_note: "Bongkar bagian plesteran yang retak",
+    });
     expect(updateSubtaskSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         selesai: false,

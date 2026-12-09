@@ -1332,6 +1332,9 @@ export type Database = {
       is_project_mandor: { Args: { pid: string }; Returns: boolean };
       is_project_member: { Args: { pid: string }; Returns: boolean };
       is_project_pengawas: { Args: { pid: string }; Returns: boolean };
+      is_test_user: { Args: never; Returns: boolean };
+      profile_mode_matches: { Args: { uid: string }; Returns: boolean };
+      project_mode_matches: { Args: { pid: string }; Returns: boolean };
       reject_progress_report: {
         Args: { report_id: string; review_note: string };
         Returns: {
