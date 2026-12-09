@@ -116,11 +116,24 @@ export async function POST(request: Request) {
     }
     createdUserId = created.user.id;
 
-    // Pastikan profiles memiliki role 'mandor'
-    await supabase
+    // Pastikan profiles tersedia, baik trigger sudah membuatnya maupun belum
+    const { error: profileUpsertError } = await supabase
       .from("profiles")
-      .update({ role: "mandor", full_name: name, phone })
-      .eq("id", created.user.id);
+      .upsert(
+        {
+          id: created.user.id,
+          role: "mandor",
+          full_name: name,
+          phone,
+        },
+        { onConflict: "id" },
+      );
+
+    if (profileUpsertError) {
+      throw new Error(
+        `Gagal menyimpan profil pengguna: ${profileUpsertError.message}`,
+      );
+    }
 
     const cvPath = `${created.user.id}/${crypto.randomUUID()}.pdf`;
     const { error: uploadError } = await supabase.storage

@@ -70,6 +70,7 @@ const KEPUTUSAN_UI: Record<string, MandorProgressReport["review"]> = {
   menunggu: "Menunggu",
   disetujui: "Disetujui",
   perlu_revisi: "Perlu revisi",
+  ditolak: "Perlu revisi",
 };
 
 function toMilestones(stages: StageDTO[]): MandorMilestone[] {

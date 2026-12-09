@@ -597,7 +597,7 @@ export async function assignMandorsToProject(
 
   const { data: profiles, error: profilesError } = await supabase
     .from("mandor_profiles")
-    .select("id, keahlian")
+    .select("id, keahlian, status")
     .in("id", [...existingIds, ...newMandorIds]);
 
   if (profilesError) {
@@ -611,12 +611,24 @@ export async function assignMandorsToProject(
       Array.isArray(row.keahlian) ? (row.keahlian as string[]) : [],
     ]),
   );
+  const statuses = new Map(
+    (profiles ?? []).map((row: Record<string, unknown>) => [
+      row.id as string,
+      row.status as string,
+    ]),
+  );
   const assignedSkills = new Set<string>();
   for (const mandorId of existingIds) {
     for (const skill of skillSets.get(mandorId) ?? [])
       assignedSkills.add(skill);
   }
   for (const mandorId of newMandorIds) {
+    if (statuses.get(mandorId) !== "approved") {
+      throw new ServiceError(
+        "Mandor belum terverifikasi atau tidak tersedia.",
+        409,
+      );
+    }
     const skills = skillSets.get(mandorId) ?? [];
     if (skills.length === 0) {
       throw new ServiceError(

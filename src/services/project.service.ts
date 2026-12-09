@@ -264,7 +264,7 @@ export async function createProjectWithDocuments(
     // 9. Return 201 response
     return {
       projectId,
-      status: "menunggu_pengawas",
+      status: "verifikasi_dokumen",
     };
   } catch (err: unknown) {
     // 8. Rollback jika langkah 6-7 gagal

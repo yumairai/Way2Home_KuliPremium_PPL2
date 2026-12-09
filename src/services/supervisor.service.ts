@@ -754,7 +754,7 @@ export async function verifyProgressReport(
   decision: ProgressDecision,
   feedback: string,
 ): Promise<void> {
-  const { user } = await requireRole(supabase, "pengawas");
+  await requireRole(supabase, "pengawas");
 
   const keputusan = UI_DECISION_TO_DB[decision];
   if (!keputusan) {
@@ -771,7 +771,7 @@ export async function verifyProgressReport(
 
   const { data: report, error: reportError } = await supabase
     .from("progress_reports")
-    .select("id, project_stage_id, project_subtask_id, keputusan")
+    .select("id, project_stage_id, project_subtask_id, keputusan, status")
     .eq("id", reportId)
     .maybeSingle();
 
@@ -781,22 +781,26 @@ export async function verifyProgressReport(
   if ((report as Row).keputusan === "disetujui") {
     throw new ServiceError("Laporan ini sudah pernah disetujui.", 409);
   }
+  if ((report as Row).status !== "pending") {
+    throw new ServiceError(
+      "Laporan progress ini sudah diputuskan dan tidak dapat diverifikasi ulang.",
+      409,
+    );
+  }
 
-  const { error: updateError } = await supabase
-    .from("progress_reports")
-    .update({
-      keputusan,
-      // `report_status` hanya punya 'pending' | 'verified'; laporan yang
-      // diminta revisi tetap pending dan ditandai lewat kolom `keputusan`.
-      status: keputusan === "disetujui" ? "verified" : "pending",
-      feedback: trimmedFeedback || null,
-      verified_by: user.id,
-      verified_at: new Date().toISOString(),
-    })
-    .eq("id", reportId);
+  const { error: updateError } =
+    keputusan === "disetujui"
+      ? await supabase.rpc("approve_progress_report", {
+          report_id: reportId,
+          review_note: trimmedFeedback || undefined,
+        })
+      : await supabase.rpc("reject_progress_report", {
+          report_id: reportId,
+          review_note: trimmedFeedback,
+        });
 
   if (updateError) {
-    console.error("[verifyProgressReport] update:", updateError.message);
+    console.error("[verifyProgressReport] decision:", updateError.message);
     throw new ServiceError("Gagal menyimpan keputusan verifikasi.", 500);
   }
 

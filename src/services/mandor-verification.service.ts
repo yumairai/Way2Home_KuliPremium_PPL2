@@ -153,9 +153,12 @@ export async function saveMandorDecision(
   supabase: SupabaseClient<Database>,
   id: string,
   decision: "approve" | "reject",
-  _reason = "",
+  reason = "",
 ): Promise<void> {
   const { user } = await requireRole(supabase, "admin");
+  if (decision === "reject" && !reason.trim()) {
+    throw new ServiceError("Alasan penolakan wajib diisi.", 400);
+  }
 
   const adminClient = createAdminClient();
 
@@ -204,7 +207,7 @@ export async function saveMandorDecision(
   if (decision === "reject") {
     // 0. Kirim notifikasi email penolakan dengan alasan admin (sebelum akun terhapus)
     if (mandorEmail) {
-      await notifyMandorRejected(mandorEmail, mandorName, _reason).catch((err) => {
+      await notifyMandorRejected(mandorEmail, mandorName, reason.trim()).catch((err) => {
         console.error("[saveMandorDecision] Gagal kirim email penolakan mandor:", err);
       });
     }
