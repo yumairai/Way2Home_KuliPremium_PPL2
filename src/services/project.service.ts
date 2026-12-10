@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, DocumentJenis } from "@/types/database.types";
-import { requireRole, ServiceError } from "./access.service";
+import { Constants, type Database, type DocumentJenis } from "@/types/database.types";
+import { requireRole, requireUser, ServiceError } from "./access.service";
+import { createAdminClient } from "@/utils/supabase/admin";
 import type {
   Project,
   ProjectStatus,
@@ -290,41 +291,111 @@ export async function createProjectWithDocuments(
   }
 }
 
+const CANCELLABLE_STATUSES: Database["public"]["Enums"]["project_status"][] = [
+  "draft",
+  "verifikasi_dokumen",
+  "revisi_dokumen",
+  "alokasi_mandor_pengawas",
+  "finalisasi_kontrak",
+];
+
+/**
+ * Otorisasi ubah/hapus proyek: hanya pemilik (customer) atau admin.
+ * - belum login            -> 401
+ * - bukan pemilik/admin    -> 403
+ * - proyek tidak ada       -> 404
+ * Mengembalikan client service-role untuk dipakai setelah lolos otorisasi,
+ * karena RLS tidak memberi admin izin UPDATE/DELETE pada tabel projects.
+ */
+export async function requireProjectOwnerOrAdmin(
+  supabase: SupabaseClient<Database>,
+  projectId: string,
+) {
+  const user = await requireUser(supabase);
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+  const isAdmin = profile?.role === "admin";
+
+  // Admin membaca lewat RLS (migrasi 038) agar isolasi mode test tetap berlaku.
+  // Non-admin membaca lewat service role supaya proyek milik orang lain
+  // menghasilkan 403, bukan 404 karena disembunyikan RLS.
+  const db = createAdminClient();
+  const { data: project } = await (isAdmin ? supabase : db)
+    .from("projects")
+    .select("id, customer_id, status")
+    .eq("id", projectId)
+    .maybeSingle();
+
+  if (!project) {
+    throw new ServiceError("Proyek tidak ditemukan.", 404);
+  }
+  if (!isAdmin && project.customer_id !== user.id) {
+    throw new ServiceError("Anda tidak memiliki hak akses ke proyek ini.", 403);
+  }
+
+  return { project, db };
+}
+
+export async function updateProject(
+  supabase: SupabaseClient<Database>,
+  projectId: string,
+  input: { alamat_proyek?: unknown; budget_proyek?: unknown },
+) {
+  const { db } = await requireProjectOwnerOrAdmin(supabase, projectId);
+
+  const changes: Database["public"]["Tables"]["projects"]["Update"] = {};
+  if (input.alamat_proyek !== undefined) {
+    if (typeof input.alamat_proyek !== "string" || !input.alamat_proyek.trim()) {
+      throw new ServiceError("Alamat proyek wajib diisi.", 422);
+    }
+    changes.alamat_proyek = input.alamat_proyek.trim();
+  }
+  if (input.budget_proyek !== undefined) {
+    const budget = Number(input.budget_proyek);
+    if (!Number.isFinite(budget) || budget <= 0) {
+      throw new ServiceError("Budget proyek harus berupa angka valid.", 422);
+    }
+    changes.budget_proyek = budget;
+  }
+  if (Object.keys(changes).length === 0) {
+    throw new ServiceError(
+      "Tidak ada data yang diubah (alamat_proyek / budget_proyek).",
+      422,
+    );
+  }
+
+  const { data, error } = await db
+    .from("projects")
+    .update(changes)
+    .eq("id", projectId)
+    .select("id, alamat_proyek, budget_proyek, status")
+    .single();
+
+  if (error || !data) {
+    throw new ServiceError("Proyek gagal diubah.", 500);
+  }
+  return data;
+}
+
 export async function deleteCancellableProject(
   supabase: SupabaseClient<Database>,
   projectId: string,
 ): Promise<void> {
-  const { user } = await requireRole(supabase, "customer");
-  const cancellableStatuses: Database["public"]["Enums"]["project_status"][] = [
-    "draft",
-    "verifikasi_dokumen",
-    "revisi_dokumen",
-    "alokasi_mandor_pengawas",
-    "finalisasi_kontrak",
-  ];
+  const { project, db } = await requireProjectOwnerOrAdmin(supabase, projectId);
 
-  const { data: project, error: projectError } = await supabase
-    .from("projects")
-    .select("id, status")
-    .eq("id", projectId)
-    .eq("customer_id", user.id)
-    .maybeSingle();
-
-  if (projectError || !project) {
-    throw new ServiceError("Proyek tidak ditemukan.", 404);
-  }
-  const projectRow = project as unknown as {
-    status: Database["public"]["Enums"]["project_status"];
-  };
-  if (!cancellableStatuses.includes(projectRow.status)) {
+  if (!CANCELLABLE_STATUSES.includes(project.status)) {
     throw new ServiceError(
       "Proyek tidak dapat dibatalkan pada tahap ini.",
       409,
     );
   }
 
-  if (projectRow.status === "finalisasi_kontrak") {
-    const { data: contract, error: contractError } = await supabase
+  if (project.status === "finalisasi_kontrak") {
+    const { data: contract, error: contractError } = await db
       .from("contracts")
       .select("status, signed_customer_at")
       .eq("project_id", projectId)
@@ -345,7 +416,7 @@ export async function deleteCancellableProject(
     }
   }
 
-  const { data: documents, error: documentsError } = await supabase
+  const { data: documents, error: documentsError } = await db
     .from("project_documents")
     .select("url")
     .eq("project_id", projectId);
@@ -354,11 +425,9 @@ export async function deleteCancellableProject(
     throw new ServiceError("Gagal menyiapkan penghapusan dokumen proyek.", 500);
   }
 
-  const storagePaths = (
-    (documents || []) as unknown as Array<{ url: string }>
-  ).map((document) => document.url);
+  const storagePaths = (documents || []).map((document) => document.url);
   if (storagePaths.length > 0) {
-    const { error: storageError } = await supabase.storage
+    const { error: storageError } = await db.storage
       .from("project-documents")
       .remove(storagePaths);
     if (storageError) {
@@ -369,12 +438,11 @@ export async function deleteCancellableProject(
     }
   }
 
-  const { data: deletedProject, error: deleteError } = await supabase
+  const { data: deletedProject, error: deleteError } = await db
     .from("projects")
     .delete()
     .eq("id", projectId)
-    .eq("customer_id", user.id)
-    .in("status", cancellableStatuses)
+    .in("status", CANCELLABLE_STATUSES)
     .select("id")
     .maybeSingle();
 
@@ -384,6 +452,29 @@ export async function deleteCancellableProject(
       500,
     );
   }
+}
+
+/** Ringkasan jumlah proyek per status. RLS membatasi baris yang terhitung. */
+export async function getProjectStatusSummary(
+  supabase: SupabaseClient<Database>,
+) {
+  await requireUser(supabase);
+
+  const statuses = Constants.public.Enums.project_status;
+  const counts = await Promise.all(
+    statuses.map(async (status) => {
+      const { count, error } = await supabase
+        .from("projects")
+        .select("id", { count: "exact", head: true })
+        .eq("status", status);
+      if (error) throw new ServiceError("Gagal menghitung ringkasan proyek.", 500);
+      return [status, count ?? 0] as const;
+    }),
+  );
+
+  const perStatus = Object.fromEntries(counts);
+  const total = counts.reduce((sum, [, n]) => sum + n, 0);
+  return { total, per_status: perStatus };
 }
 
 export async function getSignedDocumentUrl(
