@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, DocumentJenis } from "@/types/database.types";
-import { requireRole, ServiceError } from "./access.service";
+import { requireRole, requireUser, ServiceError } from "./access.service";
 import type {
   Project,
   ProjectStatus,
@@ -95,15 +95,15 @@ export async function createProjectWithDocuments(
     title: string;
     required: boolean;
   }> = [
-    {
-      key: "sertifikat_tanah",
-      title: "Sertifikat Tanah (SHM/HGB)",
-      required: true,
-    },
-    { key: "ktp_pemilik", title: "KTP Pemilik", required: true },
-    { key: "imb_pbg", title: "IMB/PBG", required: true },
-    { key: "surat_kuasa", title: "Surat Kuasa (Jika Ada)", required: false },
-  ];
+      {
+        key: "sertifikat_tanah",
+        title: "Sertifikat Tanah (SHM/HGB)",
+        required: true,
+      },
+      { key: "ktp_pemilik", title: "KTP Pemilik", required: true },
+      { key: "imb_pbg", title: "IMB/PBG", required: true },
+      { key: "surat_kuasa", title: "Surat Kuasa (Jika Ada)", required: false },
+    ];
 
   // 2. Cari desain via designs.slug
   if (!designSlug) {
@@ -489,7 +489,7 @@ export function transformDBProjectToProject(
           phone: (mandorProfile.phone as string) || "-",
           experience:
             mandor.pengalaman_tahun === null ||
-            mandor.pengalaman_tahun === undefined
+              mandor.pengalaman_tahun === undefined
               ? "-"
               : `${mandor.pengalaman_tahun} tahun`,
           projects: (mandor.jumlah_proyek_selesai as number) || 0,
@@ -544,11 +544,11 @@ export function transformDBProjectToProject(
       (dbContracts?.tanggal_selesai_estimasi as string | null) ?? null,
     deadlineAt: dbContracts?.created_at
       ? new Date(
-          new Date(dbContracts.created_at as string).getTime() + 7 * 86400000,
-        ).toISOString()
+        new Date(dbContracts.created_at as string).getTime() + 7 * 86400000,
+      ).toISOString()
       : new Date(
-          new Date(row.created_at as string).getTime() + 7 * 86400000,
-        ).toISOString(),
+        new Date(row.created_at as string).getTime() + 7 * 86400000,
+      ).toISOString(),
     rejectionReasons: dbContracts?.catatan_revisi
       ? [dbContracts.catatan_revisi as string]
       : undefined,
@@ -587,16 +587,16 @@ export function transformDBProjectToProject(
   const scope: string[] = dbContracts?.ruang_lingkup
     ? (dbContracts.ruang_lingkup as string).split("\n").filter(Boolean)
     : Array.isArray(design.highlights) &&
-        (design.highlights as unknown[]).length > 0
+      (design.highlights as unknown[]).length > 0
       ? (design.highlights as string[])
       : [
-          "Pekerjaan persiapan, penggalian, dan pondasi",
-          "Struktur beton bertulang",
-          "Dinding bata ringan, plester, dan acian",
-          "Rangka atap dan penutup genteng",
-          "Instalasi listrik dan plumbing",
-          "Finishing lantai dan dinding",
-        ];
+        "Pekerjaan persiapan, penggalian, dan pondasi",
+        "Struktur beton bertulang",
+        "Dinding bata ringan, plester, dan acian",
+        "Rangka atap dan penutup genteng",
+        "Instalasi listrik dan plumbing",
+        "Finishing lantai dan dinding",
+      ];
 
   return {
     id: row.id as string,
@@ -636,8 +636,8 @@ export function transformDBProjectToProject(
     documentStatus,
     adminNote: Array.isArray(docs)
       ? ((docs as Array<Record<string, unknown>>).find((document) =>
-          Boolean(document.catatan),
-        )?.catatan as string | undefined)
+        Boolean(document.catatan),
+      )?.catatan as string | undefined)
       : undefined,
     team,
     contract,
@@ -648,11 +648,18 @@ export function transformDBProjectToProject(
 
 export async function getUserProjects(
   supabase: SupabaseClient<Database>,
+  options: { throwOnError?: boolean } = {},
 ): Promise<Project[]> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return [];
+  let user;
+  if (options.throwOnError) {
+    user = await requireUser(supabase);
+  } else {
+    const {
+      data: { user: currentUser },
+    } = await supabase.auth.getUser();
+    if (!currentUser) return [];
+    user = currentUser;
+  }
 
   let { data, error } = await supabase
     .from("projects")
@@ -808,6 +815,9 @@ export async function getUserProjects(
         "[getUserProjects] Error details:",
         JSON.stringify(error, null, 2),
       );
+      if (options.throwOnError) {
+        throw new ServiceError("Gagal memuat daftar proyek anda", 500);
+      }
     }
     return [];
   }

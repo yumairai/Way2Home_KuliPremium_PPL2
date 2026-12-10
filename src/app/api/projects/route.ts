@@ -1,8 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
-import { createProjectWithDocuments } from "@/services/project.service";
+import {
+  createProjectWithDocuments,
+  getUserProjects,
+} from "@/services/project.service";
 import { ServiceError } from "@/services/access.service";
+import { jsonError } from "@/services/http";
 import { automateTestProjectSubmission } from "@/services/test-automation.service";
+
+export async function GET() {
+  try {
+    const supabase = await createClient();
+    const projects = await getUserProjects(supabase, { throwOnError: true });
+    return NextResponse.json(projects);
+  } catch (error: unknown) {
+    return jsonError(
+      error,
+      "GET /api/projects",
+      "Gagal memuat daftar proyek anda",
+    );
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
